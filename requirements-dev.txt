@@ -1,0 +1,5 @@
+# Para ejecutar las pruebas:  pip install -r requirements-dev.txt  &&  pytest
+-r requirements.txt
+pytest==9.2.0
+mongomock==4.3.0
+httpx==0.28.1

@@ -1,0 +1,7 @@
+{
+  "name": "recomendador-musica-e2e",
+  "private": true,
+  "description": "Prueba de interfaz de extremo a extremo (opcional): requiere Node 18+",
+  "type": "module",
+  "devDependencies": { "jsdom": "26.1.0" }
+}

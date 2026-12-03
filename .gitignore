@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 .env
 datos/*.json
+.pytest_cache/
+*.zip
+node_modules/

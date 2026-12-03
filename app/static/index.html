@@ -4,19 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Verde FM · Recomendador de música · MongoDB Atlas</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#040704; --card:#0b110b; --card2:#111a11; --tx:#e9f7e9; --mut:#7e957e; --line:#1d2c1d; --ac:#24ff7c; --ac2:#0ecb5a; --glow:rgba(36,255,124,.18); --err:#ff6b6b; color-scheme:dark; }
+  :root { --bg:#040704; --card:#0b110b; --card2:#111a11; --tx:#e9f7e9; --mut:#7e957e; --line:#1d2c1d; --ac:#24ff7c; --ac2:#0ecb5a; --glow:rgba(36,255,124,.18); --err:#ff6b6b; color-scheme:dark;
+          --sans:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+          --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:'Space Grotesk',system-ui,-apple-system,Segoe UI,sans-serif; color:var(--tx); min-height:100vh; font-size:16px;
+  body { margin:0; font-family:var(--sans); color:var(--tx); min-height:100vh; font-size:16px;
          background:var(--bg) radial-gradient(900px 400px at 85% -10%,var(--glow),transparent) no-repeat;
          padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px); }
   header { padding:24px 24px 8px; max-width:1100px; margin:0 auto; }
   h1 { margin:0; font-size:28px; letter-spacing:-.5px; display:flex; align-items:center; gap:12px; }
   h1 i { width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,var(--ac),var(--ac2)); display:grid; place-items:center; color:#031; font-style:normal; font-size:18px; box-shadow:0 0 24px var(--glow); }
   h1 span { color:var(--ac); }
-  #estado { color:var(--mut); font-size:13px; margin-top:8px; font-family:'JetBrains Mono',monospace; }
+  #estado { color:var(--mut); font-size:13px; margin-top:8px; font-family:var(--mono); }
   #estado::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--ac); box-shadow:0 0 10px var(--ac); margin-right:8px; animation:pulso 2s infinite; }
   @keyframes pulso { 50% { opacity:.35; } }
   @media (prefers-reduced-motion: reduce) { #estado::before { animation:none; } }
@@ -43,38 +43,57 @@
   .scroll { overflow-x:auto; }
   table { width:100%; border-collapse:collapse; font-size:15px; }
   th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
-  th { color:var(--ac); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.08em; font-family:'JetBrains Mono',monospace; }
+  th { color:var(--ac); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.08em; font-family:var(--mono); }
   tr:hover > td { background:var(--card2); }
   .msg { margin:10px 0; font-size:15px; } .msg.err { color:var(--err); } .msg.ok { color:var(--ac); }
   .vacio { color:var(--mut); font-size:14px; padding:8px 0; }
-  code { font-family:'JetBrains Mono',monospace; color:var(--ac); font-size:.9em; }
+  code { font-family:var(--mono); color:var(--ac); font-size:.9em; }
   details { background:var(--card2); border:1px solid var(--line); border-left:3px solid var(--ac); border-radius:10px; padding:8px 14px; margin:0 0 16px; }
   summary { cursor:pointer; font-weight:500; color:var(--ac); }
   details p { margin:8px 0 4px; font-size:14px; color:var(--mut); }
-  pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:8px 0 4px; font:12.5px/1.6 'JetBrains Mono',monospace; color:var(--ac); overflow-x:auto; }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:8px 0 4px; font:12.5px/1.6 var(--mono); color:var(--ac); overflow-x:auto; }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin:16px 0 18px; }
   .kpi { background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
   .kpi b { display:block; font-size:34px; line-height:1.1; color:var(--ac); text-shadow:0 0 18px var(--glow); }
-  .kpi span { color:var(--mut); font-size:13px; font-family:'JetBrains Mono',monospace; }
+  .kpi span { color:var(--mut); font-size:13px; font-family:var(--mono); }
   .flujo { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0 6px; }
   .flujo div { border:1px solid var(--ac2); border-radius:10px; padding:8px 14px; background:var(--card2); }
   .flujo i { color:var(--ac); font-style:normal; }
   .usr { background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin-bottom:12px; }
   .tag { display:inline-block; border:1px solid var(--ac2); color:var(--ac); border-radius:999px; padding:0 10px; margin:4px 4px 0 0; font-size:13px; }
-  footer { max-width:1100px; margin:0 auto; padding:0 24px 28px; color:var(--mut); font-size:13px; font-family:'JetBrains Mono',monospace; }
+  footer { max-width:1100px; margin:0 auto; padding:0 24px 28px; color:var(--mut); font-size:13px; font-family:var(--mono); }
   @media (max-width:520px) { header, nav, main, footer { padding-left:14px; padding-right:14px; } h1 { font-size:23px; } }
+
+  /* ---- accesibilidad y componentes nuevos ---- */
+  .sr { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+  .saltar { position:absolute; left:12px; top:-60px; background:var(--ac); color:#021; padding:10px 16px; border-radius:10px; font-weight:700; z-index:10; text-decoration:none; }
+  .saltar:focus { top:12px; }
+  .clave { margin-top:12px; max-width:420px; }
+  .clave small { color:var(--mut); }
+  h2:focus { outline:none; }
+  button:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; transform:none; }
+  button.s { min-height:32px; }
+  td select { padding:5px 8px; font-size:13px; min-width:0; border-radius:8px; }
+  td .acc { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .pag { display:flex; gap:12px; align-items:center; justify-content:center; margin-top:14px; color:var(--mut); font-size:14px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition:none !important; } button.p:hover { transform:none; } }
 </style>
 </head>
 <body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
 <header>
-  <h1><i>♪</i>Verde<span>FM</span> · Recomendador de música</h1>
-  <div id="estado">Conectando con MongoDB Atlas…</div>
+  <h1><i aria-hidden="true">♪</i>Verde<span>FM</span> · Recomendador de música</h1>
+  <div id="estado" role="status">Conectando con MongoDB Atlas…</div>
+  <label class="clave">Clave de API <small>(solo para registrar escuchas, crear, editar o borrar)</small>
+    <input id="clave-api" type="password" autocomplete="off" placeholder="la API_KEY de tu .env"></label>
 </header>
-<nav id="tabs"></nav>
-<main>
+<nav id="tabs" aria-label="Secciones"></nav>
+<div id="anuncios" class="sr" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">Esta página necesita JavaScript para consultar la API.</p></noscript>
+<main id="contenido" tabindex="-1">
   <section id="inicio"><h2>Resumen del proyecto</h2>
     <p class="d">Recomendador de música sobre MongoDB Atlas: los datos viven en la nube y esta página los consulta a través de una API.</p>
-    <div class="flujo"><div>Navegador (esta página)</div><i>→</i><div>API FastAPI</div><i>→</i><div>PyMongo</div><i>→</i><div>MongoDB Atlas</div></div>
+    <div class="flujo"><div>Navegador (esta página)</div><i aria-hidden="true">→</i><div>API FastAPI</div><i aria-hidden="true">→</i><div>PyMongo</div><i aria-hidden="true">→</i><div>MongoDB Atlas</div></div>
     <div class="kpis" id="kpis"></div>
     <p class="d">Cada pestaña muestra una consulta distinta y explica el pipeline de MongoDB que la resuelve.</p>
   </section>
@@ -82,74 +101,99 @@
   <section id="top"><h2>Top canciones</h2><p class="d">Las más reproducidas, con su calificación promedio.</p>
     <div class="fila"><label>Cantidad<input id="top-n" type="number" value="10" min="1" max="50"></label><button class="p" onclick="cargar('top')">Consultar</button></div><div id="top-r"></div></section>
 
-  <section id="rec"><h2>Recomendaciones para un usuario</h2><p class="d">Canciones que escuchan usuarios con gustos parecidos y que este usuario aún no ha escuchado.</p>
-    <div class="fila"><label>ID de usuario (1 a 1000)<input id="rec-id" type="number" value="1" min="1"></label><button class="p" onclick="cargar('rec')">Recomendar</button><button class="g" onclick="azar()">🎲 Usuario aleatorio</button></div><div id="rec-r"></div></section>
+  <section id="rec"><h2>Recomendaciones para un usuario</h2><p class="d">Canciones que escuchan usuarios con gustos parecidos y que este usuario aún no ha escuchado. Califica una con «Escuchar» y la lista se actualiza.</p>
+    <div class="fila"><label>ID de usuario <span id="rango-usuarios"></span><input id="rec-id" type="number" value="1" min="1"></label><button class="p" onclick="cargar('rec')">Recomendar</button><button class="g" onclick="azar()">🎲 Usuario aleatorio</button></div>
+    <div id="rec-msg" class="msg" role="status"></div><div id="rec-r"></div></section>
 
   <section id="tam"><h2>Quien escuchó esto también escuchó</h2><p class="d">Dada una canción, muestra qué otras escuchan quienes la escucharon.</p>
-    <div class="fila"><label>ID de canción (1 a 1000)<input id="tam-id" type="number" value="15" min="1"></label><button class="p" onclick="cargar('tam')">Buscar</button></div><div id="tam-r"></div></section>
+    <div class="fila"><label>ID de canción <span id="rango-canciones"></span><input id="tam-id" type="number" value="15" min="1"></label><button class="p" onclick="cargar('tam')">Buscar</button></div><div id="tam-r"></div></section>
 
   <section id="art"><h2>Artistas relacionados</h2><p class="d">Quien escucha al artista indicado también escucha a estos artistas.</p>
-    <div class="fila"><label>ID de artista (1 a 100)<input id="art-id" type="number" value="10" min="1"></label><button class="p" onclick="cargar('art')">Buscar</button></div><div id="art-r"></div></section>
+    <div class="fila"><label>Artista<select id="art-id"></select></label><button class="p" onclick="cargar('art')">Buscar</button></div><div id="art-r"></div></section>
 
   <section id="ciu"><h2>Género más escuchado por ciudad</h2><p class="d">Cruza reproducciones con usuarios para ver qué género domina en cada ciudad.</p>
     <div class="fila"><button class="p" onclick="cargar('ciu')">Consultar</button></div><div id="ciu-r"></div></section>
 
-  <section id="crud"><h2>Administrar canciones</h2><p class="d">Crear, leer, actualizar y eliminar documentos directamente en Atlas.</p>
+  <section id="crud"><h2>Administrar canciones</h2><p class="d">Crear, leer, actualizar y eliminar documentos directamente en Atlas. Para crear, editar o borrar escribe la clave de API arriba.</p>
     <div class="fila">
       <label>Buscar título<input id="f-q"></label>
       <label>Género<select id="f-g"><option value="">Todos</option></select></label>
-      <button class="p" onclick="listar()">Filtrar</button>
+      <button class="p" onclick="listar(true)">Filtrar</button>
     </div>
     <div class="fila" id="form">
       <label>Título<input id="c-titulo"></label>
-      <label>ID artista<input id="c-art" type="number" min="1" value="1"></label>
+      <label>Artista<select id="c-art"></select></label>
       <label>Género<select id="c-gen"></select></label>
       <label>Duración (seg)<input id="c-dur" type="number" value="200"></label>
       <label>Año<input id="c-anio" type="number" value="2024"></label>
       <button class="p" id="c-guardar" onclick="guardar()">Crear canción</button>
       <button class="s" onclick="limpiar()">Limpiar</button>
     </div>
-    <div id="crud-msg" class="msg"></div>
+    <div id="crud-msg" class="msg" role="status"></div>
     <details open><summary>Probar la validación de esquema</summary>
-      <p>MongoDB rechaza los documentos que no cumplen las reglas definidas con <code>$jsonSchema</code>. Este botón intenta guardar tres documentos inválidos.</p>
+      <p>MongoDB rechaza los documentos que no cumplen las reglas definidas con <code>$jsonSchema</code>. Este botón intenta guardar cuatro documentos inválidos.</p>
       <button class="g" onclick="demoVal()">Intentar guardar datos inválidos</button><div id="val-r"></div></details>
     <div id="crud-r"></div></section>
 </main>
 
 <script>
 const TABS = {inicio:"Inicio", top:"Top canciones", rec:"Recomendaciones", tam:"También escucharon", art:"Artistas", ciu:"Género por ciudad", crud:"Canciones (CRUD)"};
+const TITULOS = {top:"Top canciones", rec:"Canciones recomendadas", tam:"Canciones que también escucharon", art:"Artistas relacionados", ciu:"Género más escuchado por ciudad"};
 const INFO = {
   top:["Agrupa las reproducciones por canción, cuenta cuántas hay y promedia la calificación; luego trae el título desde la colección canciones.",
        "$group  { _id: cancion_id, reproducciones: $sum, promedio: $avg }\n$sort   { reproducciones: -1 }\n$limit  n\n$lookup canciones  →  $unwind  →  $project"],
-  rec:["Filtrado colaborativo: busca usuarios que escucharon las mismas canciones, toma a los 50 más parecidos y suma las canciones que ellos escuchan y este usuario no.",
-       "$match  { cancion_id ∈ mis canciones, usuario ≠ yo }\n$group  por usuario → canciones en común\n$sort + $limit 50   (los más parecidos)\n$lookup reproducciones  →  $unwind\n$match  { cancion_id ∉ mis canciones }\n$group  por canción → puntaje   →   $sort + $limit"],
+  rec:["Filtrado colaborativo: busca usuarios que escucharon las mismas canciones, toma a los 50 más parecidos y suma las canciones que a ellos les gustaron (calificación ≥ 4) y este usuario aún no escucha. Si el usuario no tiene historial, recomienda lo más gustado en sus géneros favoritos. Prueba: califica una recomendación con «Escuchar» y mira cómo cambia la lista.",
+       "$match  { cancion_id ∈ mis canciones, usuario ≠ yo }\n$group  por usuario → canciones en común\n$sort + $limit 50   (los más parecidos)\n$lookup reproducciones  →  $unwind\n$match  { cancion_id ∉ mis canciones, calificacion ≥ 4 }\n$group  por canción → puntaje   →   $sort + $limit\n(sin historial: las más gustadas en sus géneros favoritos)"],
   tam:["Toma a los oyentes de la canción elegida y cuenta qué otras canciones escucharon ellos.",
        "distinct(usuario_id) de la canción\n$match  { usuario ∈ oyentes, canción ≠ elegida }\n$group  por canción → oyentes distintos\n$sort + $limit  →  $lookup canciones"],
   art:["Igual que la anterior, pero agrupando por artista en lugar de por canción.",
        "distinct(usuario_id) del artista\n$match  { usuario ∈ fans, artista ≠ elegido }\n$group  por artista → fans distintos\n$sort + $limit  →  $lookup artistas"],
-  ciu:["Une cada reproducción con su usuario para conocer su ciudad, cuenta por ciudad y género, y se queda con el género más frecuente de cada ciudad.",
-       "$lookup usuarios  →  $unwind\n$group  { ciudad, género } → total\n$sort   total desc\n$group  por ciudad → $first (género top)"]
+  ciu:["Resume las reproducciones por usuario y género, une ese resumen con usuarios para conocer la ciudad, y se queda con el género más frecuente de cada ciudad.",
+       "$group  { usuario, género } → n          (resumen antes del lookup)\n$lookup usuarios  →  $unwind\n$group  { ciudad, género } → total\n$sort   total desc, género asc\n$group  por ciudad → $first (género top)"]
 };
 const ETQ = {cancion_id:"ID canción", titulo:"Título", artista:"Artista", genero:"Género", puntaje:"Afinidad", reproducciones:"Reproducciones",
-  promedio:"Calificación prom.", artista_id:"ID artista", ciudad:"Ciudad", genero_top:"Género top", duracion_seg:"Duración (s)", anio:"Año", _id:"ID"};
+  promedio:"Calificación prom.", motivo:"Por qué se recomienda", artista_id:"ID artista", ciudad:"Ciudad", genero_top:"Género top", duracion_seg:"Duración (s)", anio:"Año", _id:"ID"};
 const OV = {tam:{total:"Oyentes en común"}, art:{total:"Fans en común"}, ciu:{total:"Reproducciones"}};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let TOT = {usuarios:1000};
+const sinAnimacion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+let TOT = {usuarios:1};
 
-async function api(url, opciones) {
+// Mensaje corto para lectores de pantalla (se vacía primero para que se anuncie aunque el texto se repita)
+function anunciar(t) { const a = $("anuncios"); a.textContent = ""; setTimeout(() => { a.textContent = t; }, 50); }
+
+async function api(url, opciones = {}) {
+  // Las operaciones que modifican datos llevan la clave de API (no se guarda en disco: solo vive en este campo)
+  const clave = $("clave-api").value;
+  if (clave && opciones.method && opciones.method !== "GET")
+    opciones = {...opciones, headers: {...(opciones.headers || {}), "X-API-Key": clave}};
   const r = await fetch(url, opciones);
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.detalle || (Array.isArray(d.detail) ? "Datos inválidos: revisa los campos" : d.detail) || "Error " + r.status);
+  if (!r.ok) throw new Error(d.detalle || (Array.isArray(d.detail)
+    ? "Datos inválidos: " + d.detail.map(x => ((x.loc || []).slice(1).join(".") + " " + String(x.msg).replace("Value error, ", "")).trim()).join("; ")
+    : d.detail) || "Error " + r.status);
   return d;
 }
-function tabla(filas, extra, ov) {
-  if (!filas.length) return '<div class="vacio">Sin resultados: este elemento aún no tiene historial de reproducciones.</div>';
-  const cols = Object.keys(filas[0]).filter(k => k !== "_id" || extra);
+
+function tabla(filas, {acciones, ov, titulo, mostrarId, vacio} = {}) {
+  if (!filas.length) return `<div class="vacio">${esc(vacio || "Sin resultados: este elemento aún no tiene historial de reproducciones.")}</div>`;
+  const cols = Object.keys(filas[0]).filter(k => k !== "_id" || mostrarId);
   const et = c => (ov && ov[c]) || ETQ[c] || c;
-  return '<div class="scroll"><table><tr>' + cols.map(c => `<th>${esc(et(c))}</th>`).join("") + (extra ? "<th></th>" : "") + "</tr>" +
-    filas.map(f => "<tr>" + cols.map(c => `<td>${esc(f[c])}</td>`).join("") + (extra ? `<td>${extra(f)}</td>` : "") + "</tr>").join("") + "</table></div>";
+  return '<div class="scroll"><table>' + (titulo ? `<caption class="sr">${esc(titulo)}</caption>` : "") +
+    "<tr>" + cols.map(c => `<th scope="col">${esc(et(c))}</th>`).join("") + (acciones ? '<th scope="col">Acciones</th>' : "") + "</tr>" +
+    filas.map(f => "<tr>" + cols.map(c => `<td>${esc(f[c])}</td>`).join("") + (acciones ? `<td><div class="acc">${acciones(f)}</div></td>` : "") + "</tr>").join("") +
+    "</table></div>";
 }
+
+// ---------- Consultas ----------
+const BTN_TAMBIEN = f => `<button class="s" data-accion="tambien" data-id="${esc(f.cancion_id)}">También escucharon</button>`;
+const ACCIONES = {
+  top: BTN_TAMBIEN,
+  tam: BTN_TAMBIEN,
+  rec: f => `<select aria-label="Calificación para ${esc(f.titulo)}">` +
+            [5, 4, 3, 2, 1].map(n => `<option value="${n}">${"★".repeat(n)} ${n}</option>`).join("") + "</select>" +
+            `<button class="s" data-accion="escuchar" data-id="${esc(f.cancion_id)}" data-titulo="${esc(f.titulo)}">Escuchar</button>` + BTN_TAMBIEN(f),
+};
 const RUTAS = {
   top: () => `/api/top-canciones?limite=${$("top-n").value}`,
   rec: () => `/api/recomendaciones/${$("rec-id").value}`,
@@ -166,44 +210,81 @@ async function cargar(k) {
       h = `<div class="usr"><b>${esc(u.nombre)}</b> · ${esc(u.ciudad)} · ${esc(u.edad)} años<br>Géneros favoritos: ` +
           (u.generos_favoritos || []).map(g => `<span class="tag">${esc(g)}</span>`).join("") + "</div>";
     }
+    if (k === "tam") {
+      const c = await api("/api/canciones/" + $("tam-id").value);
+      h = `<div class="usr"><b>${esc(c.titulo)}</b> · ${esc(c.artista)} · ${esc(c.genero)} · ${esc(c.anio)}</div>`;
+    }
     const t0 = performance.now();
     const d = await api(RUTAS[k]());
-    h += `<div class="vacio">${d.length} resultados en ${Math.round(performance.now() - t0)} ms</div>` + tabla(d, null, OV[k]);
+    const resumen = `${d.length} resultados en ${Math.round(performance.now() - t0)} ms`;
+    h += `<div class="vacio">${resumen}</div>` + tabla(d, {acciones: ACCIONES[k], ov: OV[k], titulo: TITULOS[k]});
     out.innerHTML = h;
-  } catch (e) { out.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+    anunciar(`${TITULOS[k]}: ${resumen}`);
+  } catch (e) { out.innerHTML = `<div class="msg err" role="alert">${esc(e.message)}</div>`; }
 }
 function azar() { $("rec-id").value = 1 + Math.floor(Math.random() * TOT.usuarios); cargar("rec"); }
+function verTambien(id) { $("tam-id").value = id; mostrar("tam", true); cargar("tam"); }
+
+// El bucle completo: escuchar y calificar -> se guarda en Atlas -> las recomendaciones se recalculan
+async function escuchar(btn, cancionId) {
+  const usuario = +$("rec-id").value;
+  const cal = +btn.closest("tr").querySelector("select").value;
+  const aviso = (t, err) => { $("rec-msg").className = "msg " + (err ? "err" : "ok"); $("rec-msg").setAttribute("role", err ? "alert" : "status"); $("rec-msg").textContent = t; };
+  btn.disabled = true;
+  try {
+    await api("/api/reproducciones", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({usuario_id: usuario, cancion_id: cancionId, calificacion: cal})});
+    await cargar("rec");
+    aviso(`Guardado en Atlas: el usuario ${usuario} escuchó «${btn.dataset.titulo}» y la calificó con ${cal} ★. Las recomendaciones se recalcularon.`, false);
+  } catch (e) { aviso(e.message, true); btn.disabled = false; }
+}
 
 // ---------- CRUD ----------
-let editando = null;
+const POR_PAG = 15;
+let editando = null, pag = 0;
 const cache = {};
-async function listar() {
-  const p = new URLSearchParams({limite: 15});
+const paginacion = (p, n) => `<div class="pag" role="navigation" aria-label="Paginación de canciones">` +
+  `<button class="s" data-accion="pagina" data-pag="${p - 1}"${p <= 0 ? " disabled" : ""}>← Anterior</button>` +
+  `<span aria-current="page">Página ${p + 1} de ${n}</span>` +
+  `<button class="s" data-accion="pagina" data-pag="${p + 1}"${p >= n - 1 ? " disabled" : ""}>Siguiente →</button></div>`;
+async function listar(reiniciar) {
+  if (reiniciar) pag = 0;
+  const p = new URLSearchParams({limite: POR_PAG, saltar: pag * POR_PAG});
   if ($("f-q").value) p.set("q", $("f-q").value);
   if ($("f-g").value) p.set("genero", $("f-g").value);
   try {
     const d = await api("/api/canciones?" + p);
+    const paginas = Math.max(1, Math.ceil(d.total / POR_PAG));
+    if (pag >= paginas) { pag = paginas - 1; return listar(); }   // p. ej. al borrar la última de la última página
     d.items.forEach(c => cache[c._id] = c);
-    $("crud-r").innerHTML = `<div class="vacio">${d.total} canciones (mostrando ${d.items.length})</div>` +
-      tabla(d.items, c => `<button class="s" onclick="editar(${c._id})">Editar</button> <button class="s r" onclick="borrar(${c._id})">Eliminar</button>`);
+    const resumen = `${d.total} canciones · página ${pag + 1} de ${paginas}`;
+    $("crud-r").innerHTML = `<div class="vacio">${resumen}</div>` +
+      tabla(d.items, {mostrarId: true, titulo: "Canciones", vacio: "No hay canciones que coincidan con el filtro.",
+        acciones: c => `<button class="s" data-accion="editar" data-id="${c._id}" aria-label="Editar ${esc(c.titulo)}">Editar</button>` +
+                       `<button class="s r" data-accion="borrar" data-id="${c._id}" aria-label="Eliminar ${esc(c.titulo)}">Eliminar</button>`}) +
+      (paginas > 1 ? paginacion(pag, paginas) : "");
+    anunciar(resumen);
   } catch (e) { mensaje(e.message, true); }
 }
-function mensaje(t, err) { $("crud-msg").className = "msg " + (err ? "err" : "ok"); $("crud-msg").textContent = t; }
+function mensaje(t, err) { const m = $("crud-msg"); m.className = "msg " + (err ? "err" : "ok"); m.setAttribute("role", err ? "alert" : "status"); m.textContent = t; }
 function limpiar() { editando = null; $("c-titulo").value = ""; $("c-guardar").textContent = "Crear canción"; }
 function editar(id) {
   const c = cache[id];
   editando = c._id; $("c-titulo").value = c.titulo; $("c-art").value = c.artista_id;
   $("c-gen").value = c.genero; $("c-dur").value = c.duracion_seg; $("c-anio").value = c.anio;
-  $("c-guardar").textContent = "Guardar cambios #" + c._id; window.scrollTo({top: 0, behavior: "smooth"});
+  $("c-guardar").textContent = "Guardar cambios #" + c._id;
+  window.scrollTo({top: 0, behavior: sinAnimacion() ? "auto" : "smooth"}); $("c-titulo").focus();
 }
 async function guardar() {
   const cuerpo = {titulo: $("c-titulo").value, artista_id: +$("c-art").value, genero: $("c-gen").value,
                   duracion_seg: +$("c-dur").value, anio: +$("c-anio").value};
+  const btn = $("c-guardar"); btn.disabled = true;
   try {
     const r = await api(editando ? `/api/canciones/${editando}` : "/api/canciones",
       {method: editando ? "PUT" : "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(cuerpo)});
     mensaje((editando ? "Actualizada" : "Creada") + `: #${r._id} ${r.titulo}`); limpiar(); listar();
   } catch (e) { mensaje(e.message, true); }
+  finally { btn.disabled = false; }
 }
 async function borrar(id) {
   if (!confirm("¿Eliminar la canción " + id + " y sus reproducciones?")) return;
@@ -217,28 +298,62 @@ async function demoVal() {
     const r = await api("/api/demo-validacion", {method: "POST"});
     $("val-r").innerHTML = r.pruebas.map(p => `<div class="msg ${p.rechazado ? "ok" : "err"}"><b>${esc(p.prueba)}</b>: ` +
       (p.rechazado ? `rechazado por MongoDB (código ${esc(p.codigo)})` : "se guardó, la validación no está activa") + "</div>").join("");
-  } catch (e) { $("val-r").innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+    anunciar("Prueba de validación terminada");
+  } catch (e) { $("val-r").innerHTML = `<div class="msg err" role="alert">${esc(e.message)}</div>`; }
 }
 
-// ---------- Inicio ----------
-function mostrar(k) {
-  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === k));
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+// ---------- Acciones de los botones de las tablas (delegación: sin JavaScript dentro del HTML generado) ----------
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-accion]"); if (!b) return;
+  const id = Number(b.dataset.id);
+  const acciones = {tambien: () => verTambien(id), editar: () => editar(id), borrar: () => borrar(id),
+                    escuchar: () => escuchar(b, id), pagina: () => { pag = Number(b.dataset.pag); listar(); }};
+  if (acciones[b.dataset.accion]) acciones[b.dataset.accion]();
+});
+
+// ---------- Pestañas (patrón ARIA tablist) ----------
+function mostrar(k, enfocar) {
+  document.querySelectorAll("main > section").forEach(s => s.classList.toggle("on", s.id === k));
+  document.querySelectorAll("#tabs button").forEach(b => {
+    const activa = b.dataset.k === k;
+    b.classList.toggle("on", activa); b.setAttribute("aria-selected", activa); b.tabIndex = activa ? 0 : -1;
+  });
+  if (enfocar) $(k).querySelector("h2").focus();
 }
-$("tabs").innerHTML = Object.entries(TABS).map(([k, v]) => `<button data-k="${k}" onclick="mostrar('${k}')">${v}</button>`).join("");
+$("tabs").setAttribute("role", "tablist");
+$("tabs").innerHTML = Object.entries(TABS).map(([k, v]) => `<button role="tab" id="tab-${k}" aria-controls="${k}" data-k="${k}">${v}</button>`).join("");
+Object.keys(TABS).forEach(k => {
+  const s = $(k); s.setAttribute("role", "tabpanel"); s.setAttribute("aria-labelledby", "tab-" + k); s.querySelector("h2").tabIndex = -1;
+});
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) mostrar(b.dataset.k); });
+$("tabs").addEventListener("keydown", e => {   // flechas, Inicio y Fin cambian de pestaña
+  const ks = Object.keys(TABS), i = ks.indexOf(document.activeElement.dataset.k);
+  if (i < 0) return;
+  const destino = {ArrowRight: ks[(i + 1) % ks.length], ArrowLeft: ks[(i - 1 + ks.length) % ks.length], Home: ks[0], End: ks[ks.length - 1]}[e.key];
+  if (destino) { e.preventDefault(); mostrar(destino); $("tab-" + destino).focus(); }
+});
 Object.entries(INFO).forEach(([k, [txt, pl]]) => $(k).querySelector("p.d").insertAdjacentHTML("afterend",
   `<details><summary>¿Cómo funciona?</summary><p>${esc(txt)}</p><pre>${esc(pl)}</pre></details>`));
+$("f-q").addEventListener("keydown", e => { if (e.key === "Enter") listar(true); });
 mostrar("inicio");
+
+// ---------- Inicio ----------
 (async () => {
   try {
     const s = await api("/api/salud");
     TOT = s.documentos;
+    // Rangos tomados de la base real (no escritos a mano)
+    $("rango-usuarios").textContent = `(1 a ${TOT.usuarios})`;
+    $("rango-canciones").textContent = `(hay ${TOT.canciones} canciones)`;
+    $("rec-id").max = TOT.usuarios;
     $("estado").textContent = "Conectado a Atlas · base «" + s.base + "»";
     const nom = {usuarios:"usuarios", artistas:"artistas", canciones:"canciones", reproducciones:"reproducciones"};
     $("kpis").innerHTML = Object.entries(s.documentos).map(([k, v]) => `<div class="kpi"><b>${v.toLocaleString()}</b><span>${nom[k]}</span></div>`).join("");
-    const g = await api("/api/generos");
+    const [g, a] = await Promise.all([api("/api/generos"), api("/api/artistas")]);
     $("f-g").innerHTML = '<option value="">Todos</option>' + g.map(x => `<option>${esc(x)}</option>`).join("");
     $("c-gen").innerHTML = g.map(x => `<option>${esc(x)}</option>`).join("");
+    const opcionesArtistas = a.map(x => `<option value="${esc(x._id)}">${esc(x.nombre)}</option>`).join("");
+    $("c-art").innerHTML = opcionesArtistas; $("art-id").innerHTML = opcionesArtistas;
     cargar("top"); listar();
   } catch (e) { $("estado").innerHTML = `<span style="color:var(--err)">${esc(e.message)}</span>`; }
 })();

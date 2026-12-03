@@ -3,35 +3,35 @@ Carga a MongoDB Atlas un catálogo REAL de artistas y canciones, con usuarios y
 reproducciones generados automáticamente.
 
 Uso (desde la raíz del proyecto, con el entorno .venv activado):
-    python scripts/generar_datos_reales.py
+    python scripts/generar_datos.py              # pide confirmación antes de borrar
+    python scripts/generar_datos.py --confirmar  # sin preguntar (automatización)
 
 Usa el MONGO_URI del archivo .env y crea las colecciones con validación de esquema.
-OJO: borra y recrea usuarios, artistas, canciones y reproducciones.
+OJO: borra y recrea usuarios, artistas, canciones, reproducciones y contadores.
 """
+import argparse
 import random
+import sys
 from datetime import datetime, timedelta
 
 import _ruta  # noqa: F401  (permite importar app/ desde scripts/)
 from faker import Faker
-from pymongo import ASCENDING
 
 from app.config import get_db
-from app.esquemas import VALIDADORES
+from app.esquemas import GENEROS, VALIDADORES
+from app.indices import crear_indices
 
-fake = Faker("es_MX")
-Faker.seed(42)
-random.seed(42)
+# Fecha de referencia FIJA (UTC): así, con la misma semilla, los datos son idénticos en cada
+# ejecución (antes dependían de la hora a la que corrías el script).
+FECHA_BASE = datetime(2026, 11, 23)
 
-# ---------- Conexión a Atlas y colecciones con validación ----------
-db = get_db("admin")
-for nombre in ["usuarios", "artistas", "canciones", "reproducciones"]:
-    db[nombre].drop()
-    if nombre in VALIDADORES:
-        db.create_collection(nombre, validator=VALIDADORES[nombre],
-                             validationLevel="strict", validationAction="error")
-    else:
-        db.create_collection(nombre)
-
+COLECCIONES = ["usuarios", "artistas", "canciones", "reproducciones", "contadores"]
+# Probabilidad (relativa) de cada calificación 1..5. Antes eran uniformes (puro ruido);
+# ahora una canción de un género favorito suele calificarse alto y las demás, más disperso.
+PESOS_CALIFICACION = {
+    "favorito": [1, 3, 12, 34, 50],
+    "otro":     [15, 25, 30, 20, 10],
+}
 CIUDADES = ["Puebla", "CDMX", "Guadalajara", "Monterrey", "Querétaro",
             "Veracruz", "Mérida", "Oaxaca", "Toluca", "Cholula"]
 
@@ -136,104 +136,150 @@ CATALOGO = [
     ("Johann Sebastian Bach", ["Clásica"], "Alemania", 7, [("Aria en sol (Suite n.º 3)", 1730), ("Preludio en do mayor", 1722), ("Toccata y fuga en re menor", 1704), ("Suite para violonchelo n.º 1", 1720)]),
 ]
 
-# ---------- Artistas ----------
-artistas = []
-for i, (nombre, generos, pais, oyentes_m, _) in enumerate(CATALOGO, start=1):
-    artistas.append({
-        "_id": i,
-        "nombre": nombre,
-        "generos": generos,
-        "pais": pais,
-        "oyentes_mensuales": oyentes_m * 1_000_000,
-    })
-
-# ---------- Canciones ----------
-canciones = []
-pesos = []   # popularidad: artista famoso y posición alta en su lista = más reproducciones
-for art, (_, _, _, oyentes_m, temas) in zip(artistas, CATALOGO):
-    for pos, (titulo, anio) in enumerate(temas):
-        canciones.append({
-            "_id": len(canciones) + 1,
-            "titulo": titulo,
-            "artista_id": art["_id"],
-            "artista": art["nombre"],          # desnormalizado a propósito
-            "genero": random.choice(art["generos"]),
-            "duracion_seg": random.randint(150, 330),
-            "anio": anio,
-        })
-        pesos.append(oyentes_m * (len(temas) - pos))
-
-por_genero = {}
-for c, p in zip(canciones, pesos):
-    por_genero.setdefault(c["genero"], []).append((c, p))
-generos_disponibles = list(por_genero.keys())
+# Los géneros del catálogo deben estar en la lista oficial (app/esquemas.py), si no
+# MongoDB rechazaría los documentos al insertarlos.
+_fuera = {g for _, gens, *_ in CATALOGO for g in gens} - set(GENEROS)
+assert not _fuera, f"Géneros del catálogo que faltan en GENEROS: {sorted(_fuera)}"
 
 
-def elegir_ponderado(candidatos, k, excluir=()):
-    """Elige k canciones distintas; las más populares salen con más frecuencia."""
-    elegidas = set()
-    objetos = [c for c, _ in candidatos]
-    w = [p for _, p in candidatos]
-    k = min(k, len(objetos))
-    while len(elegidas) < k:
-        c = random.choices(objetos, weights=w, k=1)[0]
-        if c["_id"] not in excluir:
-            elegidas.add(c["_id"])
-    return elegidas
+def construir_datos():
+    """Genera las 4 colecciones en memoria (sin tocar la base). Es determinista por la semilla."""
+    fake = Faker("es_MX")
+    Faker.seed(42)
+    fake.unique.clear()
+    random.seed(42)
 
-
-todas = list(zip(canciones, pesos))
-
-# ---------- Usuarios (1000) ----------
-usuarios = []
-for i in range(1, 1001):
-    usuarios.append({
-        "_id": i,
-        "nombre": fake.name(),
-        "correo": fake.unique.email(),
-        "edad": random.randint(15, 45),
-        "ciudad": random.choice(CIUDADES),
-        "generos_favoritos": random.sample(generos_disponibles, k=random.randint(1, 3)),
-        "fecha_registro": fake.date_time_between(start_date="-3y", end_date="now"),
-    })
-
-# ---------- Reproducciones (~30,000) ----------
-reproducciones = []
-for u in usuarios:
-    # ~80% de las canciones vienen de sus géneros favoritos, ~20% son de todo el catálogo
-    pool_fav = [par for g in u["generos_favoritos"] for par in por_genero[g]]
-    elegidas = elegir_ponderado(pool_fav, 24)
-    while len(elegidas) < 30:
-        elegidas |= elegir_ponderado(todas, 1, excluir=elegidas)
-    for cid in elegidas:
-        c = canciones[cid - 1]
-        reproducciones.append({
-            "usuario_id": u["_id"],
-            "cancion_id": cid,
-            "artista_id": c["artista_id"],
-            "genero": c["genero"],
-            "fecha": datetime.now() - timedelta(days=random.randint(0, 365),
-                                                minutes=random.randint(0, 1440)),
-            "calificacion": random.randint(1, 5),
+    # ---------- Artistas ----------
+    artistas = []
+    for i, (nombre, generos, pais, oyentes_m, _) in enumerate(CATALOGO, start=1):
+        artistas.append({
+            "_id": i,
+            "nombre": nombre,
+            "generos": generos,
+            "pais": pais,
+            "oyentes_mensuales": oyentes_m * 1_000_000,
         })
 
-# ---------- Carga masiva ----------
-db.artistas.insert_many(artistas)
-db.canciones.insert_many(canciones)
-db.usuarios.insert_many(usuarios)
-db.reproducciones.insert_many(reproducciones)
+    # ---------- Canciones ----------
+    canciones = []
+    pesos = []   # popularidad: artista famoso y posición alta en su lista = más reproducciones
+    for art, (_, _, _, oyentes_m, temas) in zip(artistas, CATALOGO):
+        for pos, (titulo, anio) in enumerate(temas):
+            canciones.append({
+                "_id": len(canciones) + 1,
+                "titulo": titulo,
+                "artista_id": art["_id"],
+                "artista": art["nombre"],          # desnormalizado a propósito
+                "genero": random.choice(art["generos"]),
+                "duracion_seg": random.randint(150, 330),
+                "anio": anio,
+            })
+            pesos.append(oyentes_m * (len(temas) - pos))
 
-# ---------- Índices ----------
-db.reproducciones.create_index([("usuario_id", ASCENDING)])
-db.reproducciones.create_index([("cancion_id", ASCENDING)])
-db.reproducciones.create_index([("artista_id", ASCENDING)])
-db.canciones.create_index([("genero", ASCENDING)])
-db.usuarios.create_index([("correo", ASCENDING)], unique=True)
+    por_genero = {}
+    for c, p in zip(canciones, pesos):
+        por_genero.setdefault(c["genero"], []).append((c, p))
+    generos_disponibles = list(por_genero.keys())
 
-total = 0
-print("Carga terminada en la base:", db.name)
-for c in ["usuarios", "artistas", "canciones", "reproducciones"]:
-    n = db[c].count_documents({})
-    total += n
-    print(f"  {c}: {n}")
-print("  TOTAL:", total)
+    def elegir_ponderado(candidatos, k, excluir=()):
+        """Elige k canciones distintas; las más populares salen con más frecuencia."""
+        elegidas = set()
+        objetos = [c for c, _ in candidatos]
+        w = [p for _, p in candidatos]
+        k = min(k, len(objetos))
+        while len(elegidas) < k:
+            c = random.choices(objetos, weights=w, k=1)[0]
+            if c["_id"] not in excluir:
+                elegidas.add(c["_id"])
+        return elegidas
+
+    todas = list(zip(canciones, pesos))
+
+    # ---------- Usuarios (1000) ----------
+    usuarios = []
+    for i in range(1, 1001):
+        usuarios.append({
+            "_id": i,
+            "nombre": fake.name(),
+            "correo": fake.unique.email(),
+            "edad": random.randint(15, 45),
+            "ciudad": random.choice(CIUDADES),
+            "generos_favoritos": random.sample(generos_disponibles, k=random.randint(1, 3)),
+            "fecha_registro": fake.date_time_between(start_date=FECHA_BASE - timedelta(days=3 * 365), end_date=FECHA_BASE),
+        })
+
+    # ---------- Reproducciones (~30,000): una por (usuario, canción) ----------
+    reproducciones = []
+    for u in usuarios:
+        # ~80% de las canciones vienen de sus géneros favoritos, ~20% son de todo el catálogo
+        pool_fav = [par for g in u["generos_favoritos"] for par in por_genero[g]]
+        elegidas = elegir_ponderado(pool_fav, 24)
+        while len(elegidas) < 30:
+            elegidas |= elegir_ponderado(todas, 1, excluir=elegidas)
+        for cid in sorted(elegidas):
+            c = canciones[cid - 1]
+            reproducciones.append({
+                "usuario_id": u["_id"],
+                "cancion_id": cid,
+                "artista_id": c["artista_id"],
+                "genero": c["genero"],
+                "fecha": FECHA_BASE - timedelta(days=random.randint(0, 365),
+                                                    minutes=random.randint(0, 1440)),
+                "calificacion": random.choices(
+                    [1, 2, 3, 4, 5],
+                    weights=PESOS_CALIFICACION["favorito" if c["genero"] in u["generos_favoritos"] else "otro"])[0],
+            })
+    return artistas, canciones, usuarios, reproducciones
+
+
+def confirmar_borrado(db, forzar):
+    """Pide escribir el nombre de la base antes de borrar nada (a menos que se use --confirmar)."""
+    if forzar:
+        return
+    print(f"ATENCIÓN: se BORRARÁN y recrearán {', '.join(COLECCIONES)} en la base '{db.name}'.")
+    try:
+        escrito = input("Para continuar escribe el nombre de la base: ").strip()
+    except EOFError:
+        sys.exit("Ejecución no interactiva: usa --confirmar para continuar. No se modificó nada.")
+    if escrito != db.name:
+        sys.exit("Cancelado. No se modificó nada.")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Genera y carga los datos en Atlas (borra y recrea las colecciones).")
+    ap.add_argument("--confirmar", action="store_true", help="no pedir confirmación antes de borrar")
+    args = ap.parse_args(argv)
+
+    db = get_db("admin")
+    confirmar_borrado(db, args.confirmar)
+    for nombre in COLECCIONES:
+        db[nombre].drop()
+        if nombre in VALIDADORES:
+            db.create_collection(nombre, validator=VALIDADORES[nombre],
+                                 validationLevel="strict", validationAction="error")
+        else:
+            db.create_collection(nombre)
+
+    artistas, canciones, usuarios, reproducciones = construir_datos()
+
+    # ---------- Carga masiva ----------
+    db.artistas.insert_many(artistas)
+    db.canciones.insert_many(canciones)
+    db.usuarios.insert_many(usuarios)
+    db.reproducciones.insert_many(reproducciones)
+
+    # ---------- Índices (después de la carga: es más rápido) y contador de IDs ----------
+    crear_indices(db)
+    db.contadores.insert_one({"_id": "canciones", "seq": max(c["_id"] for c in canciones)})
+
+    total = 0
+    print("Carga terminada en la base:", db.name)
+    for c in ["usuarios", "artistas", "canciones", "reproducciones"]:
+        n = db[c].count_documents({})
+        total += n
+        print(f"  {c}: {n}")
+    print("  TOTAL:", total)
+
+
+if __name__ == "__main__":
+    main()
