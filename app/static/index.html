@@ -68,8 +68,6 @@
   .sr { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
   .saltar { position:absolute; left:12px; top:-60px; background:var(--ac); color:#021; padding:10px 16px; border-radius:10px; font-weight:700; z-index:10; text-decoration:none; }
   .saltar:focus { top:12px; }
-  .clave { margin-top:12px; max-width:420px; }
-  .clave small { color:var(--mut); }
   h2:focus { outline:none; }
   button:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; transform:none; }
   button.s { min-height:32px; }
@@ -84,8 +82,6 @@
 <header>
   <h1><i aria-hidden="true">♪</i>Verde<span>FM</span> · Recomendador de música</h1>
   <div id="estado" role="status">Conectando con MongoDB Atlas…</div>
-  <label class="clave">Clave de API <small>(solo para registrar escuchas, crear, editar o borrar)</small>
-    <input id="clave-api" type="password" autocomplete="off" placeholder="la API_KEY de tu .env"></label>
 </header>
 <nav id="tabs" aria-label="Secciones"></nav>
 <div id="anuncios" class="sr" role="status" aria-live="polite"></div>
@@ -114,7 +110,7 @@
   <section id="ciu"><h2>Género más escuchado por ciudad</h2><p class="d">Cruza reproducciones con usuarios para ver qué género domina en cada ciudad.</p>
     <div class="fila"><button class="p" onclick="cargar('ciu')">Consultar</button></div><div id="ciu-r"></div></section>
 
-  <section id="crud"><h2>Administrar canciones</h2><p class="d">Crear, leer, actualizar y eliminar documentos directamente en Atlas. Para crear, editar o borrar escribe la clave de API arriba.</p>
+  <section id="crud"><h2>Administrar canciones</h2><p class="d">Crear, leer, actualizar y eliminar documentos directamente en Atlas.</p>
     <div class="fila">
       <label>Buscar título<input id="f-q"></label>
       <label>Género<select id="f-g"><option value="">Todos</option></select></label>
@@ -163,10 +159,6 @@ let TOT = {usuarios:1};
 function anunciar(t) { const a = $("anuncios"); a.textContent = ""; setTimeout(() => { a.textContent = t; }, 50); }
 
 async function api(url, opciones = {}) {
-  // Las operaciones que modifican datos llevan la clave de API (no se guarda en disco: solo vive en este campo)
-  const clave = $("clave-api").value;
-  if (clave && opciones.method && opciones.method !== "GET")
-    opciones = {...opciones, headers: {...(opciones.headers || {}), "X-API-Key": clave}};
   const r = await fetch(url, opciones);
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.detalle || (Array.isArray(d.detail)
