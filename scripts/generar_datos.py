@@ -195,9 +195,9 @@ def construir_datos():
 
     todas = list(zip(canciones, pesos))
 
-    # ---------- Usuarios (1000) ----------
+    # ---------- Usuarios (1200) ----------
     usuarios = []
-    for i in range(1, 1001):
+    for i in range(1, 1201):
         usuarios.append({
             "_id": i,
             "nombre": fake.name(),
@@ -208,7 +208,7 @@ def construir_datos():
             "fecha_registro": fake.date_time_between(start_date=FECHA_BASE - timedelta(days=3 * 365), end_date=FECHA_BASE),
         })
 
-    # ---------- Reproducciones (~30,000): una por (usuario, canción) ----------
+    # ---------- Reproducciones (~36,000): una por (usuario, canción) ----------
     reproducciones = []
     for u in usuarios:
         # ~80% de las canciones vienen de sus géneros favoritos, ~20% son de todo el catálogo
